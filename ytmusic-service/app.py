@@ -5,10 +5,10 @@ from ytmusicapi import YTMusic
 
 app = Flask(__name__)
 
-CORS(
-    app,
-    resources={r"/api/*": {"origins": os.getenv("FRONTEND_ORIGIN", "*")}}
-)
+# These public playlist/search endpoints are called directly by the browser.
+# Allow the deployed frontend origin even if an old FRONTEND_ORIGIN env var
+# was left behind on the hosting service.
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 ytmusic = YTMusic()
 
