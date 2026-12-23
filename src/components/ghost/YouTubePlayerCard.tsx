@@ -39,8 +39,8 @@ export function YouTubePlayerCard() {
       .then((YT) => {
         if (cancelled) return;
         player = new YT.Player(target, {
-          width: "100%",
-          height: "100%",
+          width: "1%",
+          height: "1%",
           playerVars: { playsinline: 1, rel: 0, enablejsapi: 1, origin: window.location.origin },
           events: {
             onReady: (e) => {
