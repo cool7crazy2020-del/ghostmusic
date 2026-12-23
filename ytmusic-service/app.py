@@ -259,41 +259,23 @@ def resolve_audio():
 
 
 def _find_spotify_tracks(value, found):
-    """Walk public Spotify page/embed JSON and collect track records."""
+    """Walk Spotify page/embed JSON and JSON-LD for track records."""
     if isinstance(value, dict):
         name = value.get("name") or value.get("title") or value.get("trackName")
-        uri = value.get("uri") or value.get("trackUri")
-        kind = str(value.get("type") or value.get("itemType") or "").lower()
-        artists = value.get("artists") or value.get("artistNames") or value.get("artist")
+        uri = value.get("uri") or value.get("trackUri") or value.get("url")
+        kind = str(value.get("@type") or value.get("type") or value.get("itemType") or "").lower()
+        artists = value.get("artists") or value.get("artistNames") or value.get("artist") or value.get("byArtist") or value.get("subtitle")
+        if isinstance(artists, dict):
+            artists = artists.get("name") or artists.get("title") or ""
         if isinstance(artists, str):
-            artist_names = [artists]
+            artist_names = [part.strip() for part in artists.split(",") if part.strip()]
         elif isinstance(artists, list):
-            artist_names = [
-                artist if isinstance(artist, str) else artist.get("name", "")
-                for artist in artists if isinstance(artist, (str, dict))
-            ]
+            artist_names = [artist if isinstance(artist, str) else artist.get("name", "") for artist in artists if isinstance(artist, (str, dict))]
         else:
             artist_names = []
-
-        # Spotify embed track rows commonly use {title, subtitle, uri}; the
-        # subtitle contains the artist names even when no artists array exists.
-        subtitle = value.get("subtitle")
-        if not artist_names and isinstance(subtitle, str):
-            artist_names = [part.strip() for part in subtitle.split(",") if part.strip()]
-        if not artist_names and isinstance(value.get("artists"), dict):
-            artist_names = [value["artists"].get("name", "")]
-
-        is_track = (
-            (isinstance(uri, str) and ("spotify:track:" in uri or "/track/" in uri))
-            or kind == "track"
-            or isinstance(value.get("trackUri"), str)
-        )
-        if (
-            isinstance(name, str) and name.strip()
-            and artist_names and any(isinstance(a, str) and a.strip() for a in artist_names)
-            and isinstance(uri, str) and is_track
-        ):
-            key = uri.rsplit(":", 1)[-1].rsplit("/", 1)[-1]
+        is_track = kind in {"track", "musicrecording"} or (isinstance(uri, str) and ("spotify:track:" in uri or "/track/" in uri)) or isinstance(value.get("trackUri"), str)
+        if isinstance(name, str) and name.strip() and artist_names and any(isinstance(a, str) and a.strip() for a in artist_names) and is_track:
+            key = uri.rsplit(":", 1)[-1].rsplit("/", 1)[-1] if isinstance(uri, str) and uri else name.strip().lower() + "|" + ",".join(artist_names).lower()
             artists_text = ", ".join(a.strip() for a in artist_names if isinstance(a, str) and a.strip())
             if key and key not in found:
                 found[key] = {"title": name.strip(), "artist": artists_text}
@@ -302,7 +284,6 @@ def _find_spotify_tracks(value, found):
     elif isinstance(value, list):
         for child in value:
             _find_spotify_tracks(child, found)
-
 
 @app.get("/api/spotify-playlist")
 def spotify_playlist_tracks():
