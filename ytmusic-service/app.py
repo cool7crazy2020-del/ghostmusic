@@ -125,6 +125,42 @@ def album_tracklist(album_id):
         return jsonify({"error": "Album tracklist unavailable"}), 502
 
 
+@app.get("/api/playlists/<path:playlist_id>")
+def playlist_tracks(playlist_id):
+    """Return track metadata for a public YouTube Music playlist."""
+    if not playlist_id or len(playlist_id) > 200:
+        return jsonify({"error": "Invalid playlist id"}), 400
+    try:
+        playlist = ytmusic.get_playlist(playlist_id, limit=100)
+        if not playlist:
+            return jsonify({"error": "Playlist not found"}), 404
+        tracks = []
+        for track in playlist.get("tracks", []) or []:
+            video_id = track.get("videoId")
+            if not video_id:
+                continue
+            artists = track.get("artists", []) or []
+            tracks.append({
+                "videoId": video_id,
+                "title": track.get("title", "Unknown title"),
+                "artist": ", ".join(a.get("name", "") for a in artists) or "Unknown artist",
+                "thumbnail": best_thumbnail(track) or best_thumbnail(playlist),
+                "duration": track.get("duration"),
+                "album": (track.get("album") or {}).get("name"),
+            })
+        author = playlist.get("author")
+        return jsonify({
+            "title": playlist.get("title", "YouTube Music playlist"),
+            "author": author.get("name") if isinstance(author, dict) else author,
+            "thumbnail": best_thumbnail(playlist),
+            "tracks": tracks,
+            "count": len(tracks),
+        })
+    except Exception:
+        app.logger.exception("YouTube Music playlist lookup failed")
+        return jsonify({"error": "Playlist import failed. Make sure the playlist is public and try again."}), 502
+
+
 @app.get("/api/artists/<path:artist_id>")
 def artist_profile(artist_id):
     if not artist_id or not artist_id.startswith("UC"):
