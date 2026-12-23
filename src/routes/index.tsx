@@ -1,193 +1,101 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ExternalLink, Headphones, Music2, Search } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { ArrowDownToLine, Disc3, Headphones, ListMusic, LoaderCircle, Music2, Play, Radio, Shuffle } from "lucide-react";
+import { usePlayer } from "@/components/ghost/player-context";
 import type { Track } from "@/lib/music/types";
-import { LikeButton } from "@/components/ghost/LikeButton";
-import { TrackActionsMenu } from "@/components/ghost/TrackActionsMenu";
 
-import { Page, Section } from "@/components/ghost/page-parts";
-
-type TrackResult = {
-  videoId: string;
-  title: string;
-  artist: string;
-  thumbnail: string | null;
-  duration?: string | null;
-  album?: string | null;
-  artists?: { id?: string; name: string }[];
-};
-
-type ArtistResult = {
-  id: string;
-  name: string;
-  thumbnail: string | null;
-};
-
-type AlbumResult = {
-  id: string;
-  title: string;
-  artist: string;
-  thumbnail: string | null;
-  year?: string | number | null;
-};
-
-type SearchResponse = {
-  results?: TrackResult[];
-  artists?: ArtistResult[];
-  albums?: AlbumResult[];
-};
-
-const SEARCH_API = "https://ghostmusic-s8vd.onrender.com/api/search";
-
-function toLibraryTrack(track: TrackResult): Track {
-  const duration = track.duration?.split(":").reduce((total, part) => total * 60 + Number(part), 0) ?? 0;
-  return { id: `yt-${track.videoId}`, title: track.title, artist: track.artist, albumId: track.videoId, albumTitle: track.album ?? "Unknown album", durationSec: Number.isFinite(duration) ? duration : 0, art: 0, genre: "unknown", playable: false, sourceId: "youtube-music-link" };
+type YTTrack = { videoId: string; title: string; artist: string; thumbnail: string | null; duration?: string | null; album?: string | null };
+type PlaylistData = { title?: string; author?: string; thumbnail?: string | null; tracks: YTTrack[]; error?: string };
+const API = "https://ghostmusic-s8vd.onrender.com";
+function seconds(value?: string | null) { return value ? value.split(":").reduce((n,p)=>n*60+Number(p),0) : 0; }
+function asTrack(song: YTTrack): Track {
+  return { id:"yt-"+song.videoId, title:song.title, artist:song.artist||"Unknown artist", albumId:song.videoId, albumTitle:song.album||"YouTube Music playlist", durationSec:seconds(song.duration), art:0, genre:"unknown", playable:true, sourceId:"youtube-iframe", youtubeId:song.videoId, sourceUrl:"https://www.youtube.com/watch?v="+song.videoId, thumbnail:song.thumbnail||undefined };
 }
+export const Route = createFileRoute("/")({ head:()=>({meta:[{title:"GHOST — Listen differently"},{name:"description",content:"An interactive listening space for your YouTube Music playlists."}]}), component:ListeningRoom });
 
-async function searchMusic(query: string): Promise<SearchResponse> {
-  const response = await fetch(`${SEARCH_API}?q=${encodeURIComponent(query)}`);
-  if (!response.ok) throw new Error("Music discovery is temporarily unavailable.");
-  return (await response.json()) as SearchResponse;
-}
-
-
-function MusicRows({ tracks }: { tracks: TrackResult[] }) {
-  return (
-    <div className="divide-y divide-border/70">
-      {tracks.slice(0, 6).map((track, index) => (
-        <a
-          key={track.videoId || `${track.title}-${index}`}
-          href={`https://music.youtube.com/watch?v=${encodeURIComponent(track.videoId)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex items-center gap-4 rounded-lg px-3 py-2 transition-colors hover:bg-accent"
-        >
-          {track.thumbnail ? (
-            <img src={track.thumbnail} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-md object-cover" />
-          ) : (
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted"><Music2 size={18} /></div>
-          )}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold group-hover:text-primary">{track.title}</span>
-            <span className="mt-1 block truncate text-xs text-muted-foreground">{track.artist}{track.album ? ` · ${track.album}` : ""}</span>
-          </span>
-          <span className="hidden text-xs text-muted-foreground sm:block">{track.duration ?? ""}</span>
-          <LikeButton track={toLibraryTrack(track)} className="shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:data-[active=true]:opacity-100" />
-          <TrackActionsMenu track={toLibraryTrack(track)} />
-          <ExternalLink size={16} className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-        </a>
-      ))}
-    </div>
-  );
-}
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "GHOST Music" },
-      { name: "description", content: "Discover songs, artists, and albums on GHOST Music." },
-      { property: "og:title", content: "GHOST Music" },
-      { property: "og:description", content: "Find your next favorite song." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Home,
-});
-
-function Home() {
-  const trending = useQuery({
-    queryKey: ["home-discovery", "trending songs"],
-    queryFn: () => searchMusic("trending songs"),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-  const artistsQuery = useQuery({
-    queryKey: ["home-discovery", "popular artists"],
-    queryFn: () => searchMusic("popular artists"),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-  const albumsQuery = useQuery({
-    queryKey: ["home-discovery", "popular albums"],
-    queryFn: () => searchMusic("popular albums"),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-
-  const tracks = trending.data?.results ?? [];
-  const artists = artistsQuery.data?.artists ?? [];
-  const albums = albumsQuery.data?.albums ?? [];
-
-  return (
-    <Page>
-      <section className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-glow sm:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-primary/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-            <Headphones size={14} /> YOUR MUSIC, YOUR MOOD
-          </div>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
-            Find your <span className="text-primary">next favorite.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Explore songs, discover artists, and find albums worth keeping on repeat.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/search" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-glow-sm transition-transform hover:scale-[1.02]">
-              <Search size={17} /> Explore music <ArrowRight size={16} />
-            </Link>
-            
-          </div>
+function ListeningRoom() {
+  const player=usePlayer();
+  const [url,setUrl]=useState("");
+  const [playlist,setPlaylist]=useState<PlaylistData|null>(null);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const [visual,setVisual]=useState(false);
+  const [shuffle,setShuffle]=useState(false);
+  const tracks=playlist?.tracks??[];
+  const queue=tracks.map(asTrack);
+  async function importPlaylist(event:FormEvent) {
+    event.preventDefault(); setError("");
+    let id="";
+    try {
+      const parsed=new URL(url.trim());
+      if(!["music.youtube.com","www.youtube.com","youtube.com","youtu.be"].includes(parsed.hostname)) throw new Error();
+      id=parsed.searchParams.get("list")||"";
+      if(!id&&parsed.hostname==="youtu.be") id=parsed.pathname.slice(1);
+    } catch { setError("Paste a valid YouTube Music playlist link."); return; }
+    if(!id){setError("I couldn't find a playlist ID in that link.");return;}
+    setLoading(true);
+    try {
+      const response=await fetch(`${API}/api/playlists/${encodeURIComponent(id)}`);
+      const data=await response.json() as PlaylistData;
+      if(!response.ok||!data.tracks?.length) throw new Error(data.error||"Couldn't load that playlist. Make sure it is public and try again.");
+      setPlaylist(data); setVisual(false);
+    } catch(e) {setError(e instanceof Error?e.message:"Playlist import failed.");}
+    finally {setLoading(false);}
+  }
+  function play(index=0) {
+    if(!queue.length)return;
+    const order=shuffle?[...queue].sort(()=>Math.random()-.5):queue;
+    player.playTracks(order,Math.min(index,order.length-1));
+  }
+  return <div className="min-h-full px-4 pb-24 pt-5 sm:px-8 lg:px-12">
+    <header className="mx-auto flex max-w-[1480px] items-center justify-between">
+      <div className="flex items-center gap-3 text-sm font-black tracking-[.32em]"><span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Radio size={19}/></span>GHOST <span className="font-medium tracking-[.2em] text-muted-foreground">MUSIC</span></div>
+      <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[.035] px-4 py-2 text-[10px] font-bold tracking-[.2em] text-muted-foreground sm:flex"><span className="size-1.5 animate-pulse rounded-full bg-primary"/> LISTENING ROOM</span>
+      <a href="https://music.youtube.com" target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-foreground">YouTube Music ↗</a>
+    </header>
+    <section className="mx-auto mt-10 grid max-w-[1480px] gap-7 xl:grid-cols-[1.15fr_.85fr]">
+      <div className="relative overflow-hidden rounded-[30px] border border-white/10 bg-[#111019] p-6 sm:p-10">
+        <div className="pointer-events-none absolute -right-20 -top-28 size-[430px] rounded-full bg-violet-600/20 blur-[110px]"/>
+        <div className="relative">
+          <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.24em] text-primary"><Headphones size={14}/> YOUR PLAYLIST, REIMAGINED</div>
+          <h1 className="mt-10 text-5xl font-black leading-[.98] tracking-[-.065em] text-white sm:text-7xl">Your sound.<br/><span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-white bg-clip-text text-transparent">Your space.</span></h1>
+          <p className="mt-5 max-w-lg text-sm leading-6 text-white/45">Drop in a YouTube Music playlist and step into a listening experience built around it.</p>
+          <form onSubmit={importPlaylist} className="mt-9 flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/30 p-2 sm:flex-row">
+            <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="Paste your YouTube Music playlist link…" aria-label="YouTube Music playlist URL" className="h-12 min-w-0 flex-1 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30"/>
+            <button disabled={loading||!url.trim()} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-black transition hover:bg-violet-100 disabled:opacity-50">{loading?<LoaderCircle size={17} className="animate-spin"/>:<ArrowDownToLine size={17}/>} Import playlist</button>
+          </form>
+          {error&&<p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
+          <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-white/35"><span>↳ Public playlists</span><span>↳ Official YouTube playback</span><span>↳ Interactive queue</span></div>
         </div>
-      </section>
-
-      <Section title="Trending songs" action={<Link to="/search" className="text-sm font-semibold text-muted-foreground hover:text-foreground">See all</Link>}>
-        {trending.isLoading ? (
-          <div className="h-56 animate-pulse rounded-xl bg-surface" />
-        ) : tracks.length > 0 ? (
-          <MusicRows tracks={tracks} />
-        ) : (
-          <p className="rounded-xl border border-border bg-surface p-5 text-sm text-muted-foreground">Music discovery is temporarily unavailable. Try searching for a song or artist.</p>
-        )}
-      </Section>
-
-      <Section title="Artists to explore" action={<Link to="/search" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Discover artists</Link>}>
-        {artistsQuery.isLoading ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-square animate-pulse rounded-full bg-surface" />)}</div>
-        ) : artists.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {artists.slice(0, 6).map((artist) => (
-              <Link key={artist.id} to="/artist/$artistId" params={{ artistId: artist.id }} className="group min-w-0 rounded-xl p-3 transition-colors hover:bg-accent">
-                {artist.thumbnail ? <img src={artist.thumbnail} alt="" loading="lazy" className="mx-auto aspect-square w-full max-w-40 rounded-full object-cover transition-transform group-hover:scale-[1.03]" /> : <div className="mx-auto flex aspect-square w-full max-w-40 items-center justify-center rounded-full bg-muted"><Music2 size={32} /></div>}
-                <p className="mt-3 truncate text-center text-sm font-semibold">{artist.name}</p>
-                <p className="mt-1 text-center text-xs text-muted-foreground">Artist</p>
-              </Link>
-            ))}
+      </div>
+      <div className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden rounded-[30px] border border-white/10 bg-[#0d0c13] p-7 text-center">
+        <div className="pointer-events-none absolute inset-0" style={{background:"radial-gradient(ellipse at 50% 45%, rgba(139,92,246,.2), transparent 60%)"}}/>
+        {playlist?<div className="relative w-full">
+          {playlist.thumbnail?<img src={playlist.thumbnail} alt="" className="mx-auto aspect-square w-44 rounded-2xl object-cover shadow-2xl"/>:<div className="mx-auto flex size-44 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-900"><Disc3 size={64}/></div>}
+          <p className="mt-6 text-[10px] font-bold tracking-[.25em] text-primary">NOW IN YOUR ROOM</p>
+          <h2 className="mt-2 text-2xl font-extrabold text-white">{playlist.title||"Your playlist"}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{playlist.author||"YouTube Music"} · {tracks.length} tracks</p>
+          <div className="mt-7 flex justify-center gap-3">
+            <button onClick={()=>play(0)} className="flex size-14 items-center justify-center rounded-full bg-white text-black transition hover:scale-105"><Play size={22} fill="currentColor"/></button>
+            <button onClick={()=>setShuffle(v=>!v)} aria-pressed={shuffle} className={`flex size-14 items-center justify-center rounded-full border ${shuffle?"border-primary bg-primary/20 text-primary":"border-white/15 text-white/70"}`}><Shuffle size={19}/></button>
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Artist discovery will appear here when the music service responds.</p>
-        )}
-      </Section>
-
-      <Section title="Albums to discover" action={<Link to="/search" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Find albums</Link>}>
-        {albumsQuery.isLoading ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="aspect-square animate-pulse rounded-xl bg-surface" />)}</div>
-        ) : albums.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {albums.slice(0, 5).map((album) => (
-              <a key={album.id} href={`https://music.youtube.com/browse/${encodeURIComponent(album.id)}`} target="_blank" rel="noopener noreferrer" className="group min-w-0 rounded-xl p-3 transition-colors hover:bg-accent">
-                {album.thumbnail ? <img src={album.thumbnail} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover shadow-md transition-transform group-hover:scale-[1.02]" /> : <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted"><Music2 size={32} /></div>}
-                <h3 className="mt-3 truncate text-sm font-semibold">{album.title}</h3>
-                <p className="mt-1 truncate text-xs text-muted-foreground">{album.artist}{album.year ? ` · ${album.year}` : ""}</p>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Album discovery will appear here when the music service responds.</p>
-        )}
-      </Section>
-    </Page>
-  );
+        </div>:<div className="relative">
+          <div className="mx-auto flex size-28 items-center justify-center rounded-[28px] border border-white/10 bg-white/[.035] shadow-[0_0_80px_rgba(139,92,246,.12)]"><Disc3 size={54} strokeWidth={1} className="text-violet-300"/></div>
+          <div className="mt-7 flex h-10 items-end justify-center gap-1.5">{Array.from({length:25},(_,i)=><span key={i} className="w-1 rounded-full bg-gradient-to-t from-violet-600 to-fuchsia-200" style={{height:`${10+(i*17)%29}px`,opacity:.35+((i*7)%6)/10}}/>)}</div>
+          <h2 className="mt-7 text-xl font-bold text-white">A room for your music</h2><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">Import a playlist to bring its artwork, tracks, and controls to life.</p>
+        </div>}
+      </div>
+    </section>
+    {playlist&&<section className="mx-auto mt-10 max-w-[1480px]">
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-bold tracking-[.24em] text-primary">THE COLLECTION</p><h2 className="mt-2 text-3xl font-extrabold text-white">{playlist.title||"Playlist"} <span className="text-base font-medium text-muted-foreground">({tracks.length})</span></h2></div>
+        <div className="flex gap-2"><button onClick={()=>setVisual(false)} className={`rounded-full px-4 py-2 text-xs font-semibold ${!visual?"bg-white text-black":"bg-white/5 text-white/55"}`}><ListMusic size={14} className="mr-2 inline"/>Tracks</button><button onClick={()=>setVisual(true)} className={`rounded-full px-4 py-2 text-xs font-semibold ${visual?"bg-white text-black":"bg-white/5 text-white/55"}`}><Disc3 size={14} className="mr-2 inline"/>Visual</button></div>
+      </div>
+      {!visual?<div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-white/[.025]">{tracks.map((song,index)=>{const selected=player.current?.id==="yt-"+song.videoId;return <button key={song.videoId} onClick={()=>player.playTracks(queue,index)} className="group grid w-full grid-cols-[28px_44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/[.055] px-4 py-3 text-left transition last:border-0 hover:bg-white/[.055] sm:grid-cols-[34px_48px_minmax(0,1fr)_80px]">
+        <span className="text-center text-xs tabular-nums text-white/30">{selected&&player.isPlaying?"♫":String(index+1).padStart(2,"0")}</span>
+        {song.thumbnail?<img src={song.thumbnail} alt="" loading="lazy" className="size-11 rounded-lg object-cover"/>:<div className="flex size-11 items-center justify-center rounded-lg bg-white/10"><Music2 size={16}/></div>}
+        <span className="min-w-0"><span className={`block truncate text-sm font-semibold ${selected?"text-violet-200":"text-white/90"}`}>{song.title}</span><span className="mt-1 block truncate text-xs text-white/40">{song.artist}</span></span><span className="text-xs tabular-nums text-white/35">{song.duration||"—:—"}</span>
+      </button>})}</div>:<div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{tracks.slice(0,30).map((song,index)=><button key={song.videoId} onClick={()=>player.playTracks(queue,index)} className="group overflow-hidden rounded-2xl border border-white/10 bg-white/[.035] text-left"><div className="aspect-square overflow-hidden">{song.thumbnail?<img src={song.thumbnail} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-110"/>:<div className="flex size-full items-center justify-center bg-gradient-to-br from-violet-500/40 to-fuchsia-900/50"><Disc3 size={34}/></div>}</div><div className="p-3"><p className="truncate text-xs font-bold text-white">{song.title}</p><p className="mt-1 truncate text-[11px] text-white/40">{song.artist}</p></div></button>)}</div>}
+    </section>}
+    <footer className="mx-auto mt-14 flex max-w-[1480px] justify-between border-t border-white/10 pt-5 text-[10px] tracking-[.16em] text-white/25"><span>GHOST MUSIC</span><span>BUILT FOR THE LISTENING EXPERIENCE</span></footer>
+  </div>;
 }
