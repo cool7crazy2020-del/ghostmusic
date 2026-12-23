@@ -65,7 +65,7 @@ function ListeningRoom() {
         data={title:"Spotify playlist",author:"Imported from Spotify",tracks:resolved};
       }
       setPlaylist(data); setVisual(false);
-      const key=source+":"+url.trim().replace(/\\/$/,"");
+      const key=source+":"+url.trim().replace(/\/$/,"");
       setSaved(previous=>[{key,source,url:url.trim(),data,savedAt:Date.now()},...previous.filter(item=>item.key!==key)]);
     } catch(e) {
       if(e instanceof TypeError && /fetch/i.test(e.message)) {
