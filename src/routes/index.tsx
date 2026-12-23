@@ -59,7 +59,13 @@ function ListeningRoom() {
         data={title:"Spotify playlist",author:"Imported from Spotify",tracks:resolved};
       }
       setPlaylist(data); setVisual(false);
-    } catch(e) {setError(e instanceof Error?e.message:"Playlist import failed.");}
+    } catch(e) {
+      if(e instanceof TypeError && /fetch/i.test(e.message)) {
+        setError("GHOST could not connect to its music server. The server may be waking up or unavailable — wait a moment and try again.");
+      } else {
+        setError(e instanceof Error?e.message:"Playlist import failed.");
+      }
+    }
     finally {setLoading(false);}
   }
   function play(index=0) {
