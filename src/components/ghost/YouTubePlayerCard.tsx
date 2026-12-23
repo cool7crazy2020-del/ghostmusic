@@ -8,12 +8,7 @@ import { loadYouTubeIframeApi, type YTPlayer } from "@/lib/youtube-iframe";
 
 import { usePlayer } from "./player-context";
 
-/**
- * The official YouTube IFrame player. It stays visible (at least 200px tall, as
- * YouTube's embed policy requires) whenever a YouTube track is loaded. GHOST's
- * own controls drive it through the IFrame Player API; ads and restrictions
- * are handled by YouTube itself.
- */
+
 export function YouTubePlayerCard() {
   const { currentYouTubeId, status, registerYouTube, handleYouTubeState, handleYouTubeError, pause } = usePlayer();
   const [active, setActive] = useState(false);
@@ -39,8 +34,8 @@ export function YouTubePlayerCard() {
       .then((YT) => {
         if (cancelled) return;
         player = new YT.Player(target, {
-          width: "1%",
-          height: "1%",
+          width: "0%",
+          height: "0%",
           playerVars: { playsinline: 1, rel: 0, enablejsapi: 1, origin: window.location.origin },
           events: {
             onReady: (e) => {
@@ -83,10 +78,10 @@ export function YouTubePlayerCard() {
     >
       <div className="flex items-center gap-2 px-3 py-2">
         <MonitorPlay className="size-4 shrink-0 text-primary" aria-hidden />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0=1 flex-1">
           <p className="truncate text-xs font-semibold text-foreground">Playing via YouTube</p>
           {!minimized && (
-            <p className="truncate text-[10px] text-muted-foreground">Official embed · ads & restrictions may apply</p>
+            <p className="truncate text-[1px] text-muted-foreground">Official embed · ads & restrictions may apply</p>
           )}
         </div>
         {currentYouTubeId && (
