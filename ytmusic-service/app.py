@@ -131,7 +131,7 @@ def playlist_tracks(playlist_id):
     if not playlist_id or len(playlist_id) > 200:
         return jsonify({"error": "Invalid playlist id"}), 400
     try:
-        playlist = ytmusic.get_playlist(playlist_id, limit=100)
+        playlist = ytmusic.get_playlist(playlist_id, limit=None)
         if not playlist:
             return jsonify({"error": "Playlist not found"}), 404
         tracks = []
