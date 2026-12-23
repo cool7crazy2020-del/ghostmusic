@@ -6,6 +6,8 @@ import type { Track } from "@/lib/music/types";
 
 type YTTrack = { videoId: string; title: string; artist: string; thumbnail: string | null; duration?: string | null; album?: string | null };
 type PlaylistData = { title?: string; author?: string; thumbnail?: string | null; tracks: YTTrack[]; error?: string };
+type SpotifyTrack = { title: string; artist: string };
+type Source = "youtube" | "spotify";
 const API = "https://ghostmusic-s8vd.onrender.com";
 function seconds(value?: string | null) { return value ? value.split(":").reduce((n,p)=>n*60+Number(p),0) : 0; }
 function asTrack(song: YTTrack): Track {
@@ -16,6 +18,7 @@ export const Route = createFileRoute("/")({ head:()=>({meta:[{title:"GHOST — L
 function ListeningRoom() {
   const player=usePlayer();
   const [url,setUrl]=useState("");
+  const [source,setSource]=useState<Source>("youtube");
   const [playlist,setPlaylist]=useState<PlaylistData|null>(null);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
@@ -24,20 +27,37 @@ function ListeningRoom() {
   const tracks=playlist?.tracks??[];
   const queue=tracks.map(asTrack);
   async function importPlaylist(event:FormEvent) {
-    event.preventDefault(); setError("");
-    let id="";
+    event.preventDefault(); setError(""); setLoading(true);
     try {
-      const parsed=new URL(url.trim());
-      if(!["music.youtube.com","www.youtube.com","youtube.com","youtu.be"].includes(parsed.hostname)) throw new Error();
-      id=parsed.searchParams.get("list")||"";
-      if(!id&&parsed.hostname==="youtu.be") id=parsed.pathname.slice(1);
-    } catch { setError("Paste a valid YouTube Music playlist link."); return; }
-    if(!id){setError("I couldn't find a playlist ID in that link.");return;}
-    setLoading(true);
-    try {
-      const response=await fetch(`${API}/api/playlists/${encodeURIComponent(id)}`);
-      const data=await response.json() as PlaylistData;
-      if(!response.ok||!data.tracks?.length) throw new Error(data.error||"Couldn't load that playlist. Make sure it is public and try again.");
+      let data: PlaylistData;
+      if(source==="youtube") {
+        let id="";
+        try {
+          const parsed=new URL(url.trim());
+          if(!["music.youtube.com","www.youtube.com","youtube.com","youtu.be"].includes(parsed.hostname)) throw new Error();
+          id=parsed.searchParams.get("list")||"";
+          if(!id&&parsed.hostname==="youtu.be") id=parsed.pathname.slice(1);
+        } catch { throw new Error("Paste a valid YouTube Music playlist link."); }
+        if(!id) throw new Error("I could not find a playlist ID in that link.");
+        const response=await fetch(API+"/api/playlists/"+encodeURIComponent(id));
+        const result=await response.json() as PlaylistData;
+        if(!response.ok||!result.tracks?.length) throw new Error(result.error||"Could not load that playlist. Make sure it is public.");
+        data=result;
+      } else {
+        const response=await fetch(API+"/api/spotify-playlist?url="+encodeURIComponent(url.trim()));
+        const result=await response.json() as {tracks?:SpotifyTrack[];error?:string};
+        if(!response.ok||!result.tracks?.length) throw new Error(result.error||"Could not import that Spotify playlist.");
+        const resolved: YTTrack[]=[];
+        for(const item of result.tracks) {
+          const search=await fetch(API+"/api/search?q="+encodeURIComponent(item.title+" "+item.artist)+"&limit=5");
+          if(!search.ok) continue;
+          const matches=await search.json() as {results?:YTTrack[]};
+          const best=matches.results?.[0];
+          if(best?.videoId) resolved.push({...best,title:item.title,artist:item.artist});
+        }
+        if(!resolved.length) throw new Error("Spotify tracks were found, but GHOST could not match them to YouTube playback.");
+        data={title:"Spotify playlist",author:"Imported from Spotify",tracks:resolved};
+      }
       setPlaylist(data); setVisual(false);
     } catch(e) {setError(e instanceof Error?e.message:"Playlist import failed.");}
     finally {setLoading(false);}
@@ -59,13 +79,17 @@ function ListeningRoom() {
         <div className="relative">
           <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.24em] text-primary"><Headphones size={14}/> YOUR PLAYLIST, REIMAGINED</div>
           <h1 className="mt-10 text-5xl font-black leading-[.98] tracking-[-.065em] text-white sm:text-7xl">Your sound.<br/><span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-white bg-clip-text text-transparent">Your space.</span></h1>
-          <p className="mt-5 max-w-lg text-sm leading-6 text-white/45">Drop in a YouTube Music playlist and step into a listening experience built around it.</p>
-          <form onSubmit={importPlaylist} className="mt-9 flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/30 p-2 sm:flex-row">
-            <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="Paste your YouTube Music playlist link…" aria-label="YouTube Music playlist URL" className="h-12 min-w-0 flex-1 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30"/>
-            <button disabled={loading||!url.trim()} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-black transition hover:bg-violet-100 disabled:opacity-50">{loading?<LoaderCircle size={17} className="animate-spin"/>:<ArrowDownToLine size={17}/>} Import playlist</button>
+          <p className="mt-5 max-w-lg text-sm leading-6 text-white/45">Import a Spotify or YouTube Music playlist and step into a listening experience built around it.</p>
+          <div className="mt-8 inline-flex rounded-xl border border-white/10 bg-black/30 p-1">
+            <button type="button" onClick={()=>{setSource("youtube");setError("");}} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${source==="youtube"?"bg-white text-black":"text-white/50 hover:text-white"}`}>YouTube Music</button>
+            <button type="button" onClick={()=>{setSource("spotify");setError("");}} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${source==="spotify"?"bg-[#1ed760] text-black":"text-white/50 hover:text-white"}`}>Spotify</button>
+          </div>
+          <form onSubmit={importPlaylist} className="mt-3 flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/30 p-2 sm:flex-row">
+            <input value={url} onChange={e=>setUrl(e.target.value)} placeholder={source==="spotify"?"Paste your Spotify playlist link…":"Paste your YouTube Music playlist link…"} aria-label={source==="spotify"?"Spotify playlist URL":"YouTube Music playlist URL"} className="h-12 min-w-0 flex-1 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30"/>
+            <button disabled={loading||!url.trim()} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-black transition hover:bg-violet-100 disabled:opacity-50">{loading?<LoaderCircle size={17} className="animate-spin"/>:<ArrowDownToLine size={17}/>} {loading?"Importing…":"Import playlist"}</button>
           </form>
           {error&&<p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-          <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-white/35"><span>↳ Public playlists</span><span>↳ Official YouTube playback</span><span>↳ Interactive queue</span></div>
+          <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-white/35"><span>↳ Spotify + YouTube Music</span><span>↳ YouTube playback matching</span><span>↳ Interactive queue</span></div>
         </div>
       </div>
       <div className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden rounded-[30px] border border-white/10 bg-[#0d0c13] p-7 text-center">
