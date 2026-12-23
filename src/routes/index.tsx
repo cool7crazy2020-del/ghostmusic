@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowDownToLine, Disc3, Headphones, ListMusic, LoaderCircle, Music2, Play, Radio, Shuffle } from "lucide-react";
 import { usePlayer } from "@/components/ghost/player-context";
 import type { Track } from "@/lib/music/types";
@@ -8,6 +8,8 @@ type YTTrack = { videoId: string; title: string; artist: string; thumbnail: stri
 type PlaylistData = { title?: string; author?: string; thumbnail?: string | null; tracks: YTTrack[]; error?: string };
 type SpotifyTrack = { title: string; artist: string };
 type Source = "youtube" | "spotify";
+type SavedPlaylist = { key: string; source: Source; url: string; data: PlaylistData; savedAt: number };
+const SAVED_KEY = "ghost-saved-playlists-v1";
 const API = "https://ghostmusic-s8vd.onrender.com";
 function seconds(value?: string | null) { return value ? value.split(":").reduce((n,p)=>n*60+Number(p),0) : 0; }
 function asTrack(song: YTTrack): Track {
@@ -20,6 +22,10 @@ function ListeningRoom() {
   const [url,setUrl]=useState("");
   const [source,setSource]=useState<Source>("youtube");
   const [playlist,setPlaylist]=useState<PlaylistData|null>(null);
+  const [saved,setSaved]=useState<SavedPlaylist[]>([]);
+  const [savedReady,setSavedReady]=useState(false);
+  useEffect(()=>{ try { const raw=localStorage.getItem(SAVED_KEY); if(raw) { const parsed=JSON.parse(raw); if(Array.isArray(parsed)) setSaved(parsed); } } catch { /* ignore invalid local saved data */ } setSavedReady(true); },[]);
+  useEffect(()=>{ if(savedReady) { try { localStorage.setItem(SAVED_KEY,JSON.stringify(saved)); } catch { setError("Your browser storage is full; this playlist may not be saved."); } } },[saved,savedReady]);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
   const [visual,setVisual]=useState(false);
@@ -59,6 +65,8 @@ function ListeningRoom() {
         data={title:"Spotify playlist",author:"Imported from Spotify",tracks:resolved};
       }
       setPlaylist(data); setVisual(false);
+      const key=source+":"+url.trim().replace(/\\/$/,"");
+      setSaved(previous=>[{key,source,url:url.trim(),data,savedAt:Date.now()},...previous.filter(item=>item.key!==key)]);
     } catch(e) {
       if(e instanceof TypeError && /fetch/i.test(e.message)) {
         setError("GHOST could not connect to its music server. The server may be waking up or unavailable — wait a moment and try again.");
@@ -68,6 +76,7 @@ function ListeningRoom() {
     }
     finally {setLoading(false);}
   }
+  function openSaved(item:SavedPlaylist) { setSource(item.source); setUrl(item.url); setPlaylist(item.data); setVisual(false); setError(""); }
   function play(index=0) {
     if(!queue.length)return;
     const order=shuffle?[...queue].sort(()=>Math.random()-.5):queue;
@@ -95,7 +104,8 @@ function ListeningRoom() {
             <button disabled={loading||!url.trim()} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-black transition hover:bg-violet-100 disabled:opacity-50">{loading?<LoaderCircle size={17} className="animate-spin"/>:<ArrowDownToLine size={17}/>} {loading?"Importing…":"Import playlist"}</button>
           </form>
           {error&&<p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-          <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-white/35"><span>↳ Spotify + YouTube Music</span><span>↳ YouTube playback matching</span><span>↳ Interactive queue</span></div>
+          {saved.length>0&&<div className="mt-5"><p className="mb-2 text-[10px] font-bold tracking-[.2em] text-white/35">SAVED IN THIS BROWSER</p><div className="flex flex-wrap gap-2">{saved.map(item=><button type="button" key={item.key} onClick={()=>openSaved(item)} className="max-w-full truncate rounded-full border border-white/10 bg-white/[.06] px-3 py-2 text-xs text-white/75 transition hover:bg-white/10">{item.data.title||"Saved playlist"} · {item.data.tracks.length}</button>)}</div></div>}
+          <div className="mt-5 flex flex-wrap gap-4 text-[11px] text-white/35"><span>↳ Spotify + YouTube Music</span><span>↳ YouTube playback matching</span><span>↳ Interactive queue</span><span>↳ Saved playlists</span></div>
         </div>
       </div>
       <div className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden rounded-[30px] border border-white/10 bg-[#0d0c13] p-7 text-center">
