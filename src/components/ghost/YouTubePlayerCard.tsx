@@ -105,10 +105,10 @@ export function YouTubePlayerCard() {
         <Button
           variant="subtle"
           size="icon-sm"
-          aria-label={minimized ? "Show video" : "Hide video (pauses playback)"}
-          title={minimized ? "Show video" : "Hide video (pauses playback)"}
+          aria-label={minimized ? "Show video" : "Hide video (does not pause playback)"}
+          title={minimized ? "Show video" : "Hide video (does not pause playback)"}
           onClick={() => {
-            if (!minimized) pause();
+            if (!minimized) play();
             setMinimized(!minimized);
           }}
         >
@@ -119,7 +119,7 @@ export function YouTubePlayerCard() {
         ref={mountRef}
         className={cn(
           "relative w-full bg-background [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full",
-          minimized ? "h-0" : "aspect-video min-h-[200px]",
+          minimized ? "h-0" : "aspect-video min-h-[1px]",
         )}
       />
     </section>
