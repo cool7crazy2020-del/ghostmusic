@@ -320,7 +320,7 @@ def spotify_playlist_tracks():
                 continue
             html = response.text
             blocks = re.findall(
-                r"""<script[^>]+type=["']application/ld\\+json["'][^>]*>(.*?)</script>""",
+                r"""<script[^>]+type=["']application/ld\+json["'][^>]*>(.*?)</script>""",
                 html, re.I | re.S
             )
             blocks += re.findall(
