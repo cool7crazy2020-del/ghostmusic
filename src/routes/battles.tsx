@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Copy, Crown, DoorOpen, Flame, LockKeyhole,
-  Plus, Radio, Swords, Trophy, Users, Vote, X,
+  Plus, Radio, Swords, Trophy, Vote,
 } from "lucide-react";
 
 type Mode = "rap" | "songs";
