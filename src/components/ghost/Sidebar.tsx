@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Ghost, Heart, History, Home, Library, ListMusic, Plus, Search, WandSparkles } from "lucide-react";
+import { Ghost, Heart, History, Home, Library, ListMusic, Plus, Search, Swords, WandSparkles } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useLibrary } from "./library-context";
 const NAV = [
   { to: "/", label: "Home", icon: Home, exact: true },
   { to: "/search", label: "Search", icon: Search },
+  { to: "/battles", label: "Battles", icon: Swords },
   { to: "/library", label: "Library", icon: Library },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
   { to: "/liked", label: "Liked Songs", icon: Heart },
