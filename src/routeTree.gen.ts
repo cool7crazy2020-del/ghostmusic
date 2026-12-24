@@ -92,7 +92,6 @@ const PlaylistsPlaylistIdRoute = PlaylistsPlaylistIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/battles': typeof BattlesRoute
-  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -107,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -122,6 +122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
@@ -139,7 +140,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/battles'
-    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
@@ -154,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
@@ -168,6 +169,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
