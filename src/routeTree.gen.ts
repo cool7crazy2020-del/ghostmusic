@@ -10,13 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BattlesRouteImport } from './routes/battles'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LikedRouteImport } from './routes/liked'
-import { Route as ListenRouteImport } from './routes/listen'
-import { Route as PosterRouteImport } from './routes/poster'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as PosterRouteImport } from './routes/poster'
 import { Route as AlbumAlbumIdRouteImport } from './routes/album.$albumId'
 import { Route as ApiSearchRouteImport } from './routes/api.search'
 import { Route as ArtistArtistIdRouteImport } from './routes/artist.$artistId'
@@ -26,6 +26,11 @@ import { Route as PlaylistsPlaylistIdRouteImport } from './routes/playlists.$pla
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BattlesRoute = BattlesRouteImport.update({
+  id: '/battles',
+  path: '/battles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -48,19 +53,14 @@ const LikedRoute = LikedRouteImport.update({
   path: '/liked',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ListenRoute = ListenRouteImport.update({
-  id: '/listen',
-  path: '/listen',
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PosterRoute = PosterRouteImport.update({
   id: '/poster',
   path: '/poster',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumAlbumIdRoute = AlbumAlbumIdRouteImport.update({
@@ -91,13 +91,13 @@ const PlaylistsPlaylistIdRoute = PlaylistsPlaylistIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
   '/liked': typeof LikedRoute
-  '/listen': typeof ListenRoute
-  '/poster': typeof PosterRoute
   '/search': typeof SearchRoute
+  '/poster': typeof PosterRoute
   '/album/$albumId': typeof AlbumAlbumIdRoute
   '/api/search': typeof ApiSearchRoute
   '/artist/$artistId': typeof ArtistArtistIdRoute
@@ -106,13 +106,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
   '/liked': typeof LikedRoute
-  '/listen': typeof ListenRoute
-  '/poster': typeof PosterRoute
   '/search': typeof SearchRoute
+  '/poster': typeof PosterRoute
   '/album/$albumId': typeof AlbumAlbumIdRoute
   '/api/search': typeof ApiSearchRoute
   '/artist/$artistId': typeof ArtistArtistIdRoute
@@ -122,13 +122,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/battles': typeof BattlesRoute
   '/explore': typeof ExploreRoute
   '/history': typeof HistoryRoute
   '/library': typeof LibraryRoute
   '/liked': typeof LikedRoute
-  '/listen': typeof ListenRoute
-  '/poster': typeof PosterRoute
   '/search': typeof SearchRoute
+  '/poster': typeof PosterRoute
   '/album/$albumId': typeof AlbumAlbumIdRoute
   '/api/search': typeof ApiSearchRoute
   '/artist/$artistId': typeof ArtistArtistIdRoute
@@ -139,13 +139,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
     | '/liked'
-    | '/listen'
-    | '/poster'
     | '/search'
+    | '/poster'
     | '/album/$albumId'
     | '/api/search'
     | '/artist/$artistId'
@@ -154,13 +154,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
     | '/liked'
-    | '/listen'
-    | '/poster'
     | '/search'
+    | '/poster'
     | '/album/$albumId'
     | '/api/search'
     | '/artist/$artistId'
@@ -169,13 +169,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/battles'
     | '/explore'
     | '/history'
     | '/library'
     | '/liked'
-    | '/listen'
-    | '/poster'
     | '/search'
+    | '/poster'
     | '/album/$albumId'
     | '/api/search'
     | '/artist/$artistId'
@@ -185,13 +185,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BattlesRoute: typeof BattlesRoute
   ExploreRoute: typeof ExploreRoute
   HistoryRoute: typeof HistoryRoute
   LibraryRoute: typeof LibraryRoute
   LikedRoute: typeof LikedRoute
-  ListenRoute: typeof ListenRoute
-  PosterRoute: typeof PosterRoute
   SearchRoute: typeof SearchRoute
+  PosterRoute: typeof PosterRoute
   AlbumAlbumIdRoute: typeof AlbumAlbumIdRoute
   ApiSearchRoute: typeof ApiSearchRoute
   ArtistArtistIdRoute: typeof ArtistArtistIdRoute
@@ -206,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/battles': {
+      id: '/battles'
+      path: '/battles'
+      fullPath: '/battles'
+      preLoaderRoute: typeof BattlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -236,11 +243,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LikedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/listen': {
-      id: '/listen'
-      path: '/listen'
-      fullPath: '/listen'
-      preLoaderRoute: typeof ListenRouteImport
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/poster': {
@@ -248,13 +255,6 @@ declare module '@tanstack/react-router' {
       path: '/poster'
       fullPath: '/poster'
       preLoaderRoute: typeof PosterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album/$albumId': {
@@ -297,13 +297,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BattlesRoute: BattlesRoute,
   ExploreRoute: ExploreRoute,
   HistoryRoute: HistoryRoute,
   LibraryRoute: LibraryRoute,
   LikedRoute: LikedRoute,
-  ListenRoute: ListenRoute,
-  PosterRoute: PosterRoute,
   SearchRoute: SearchRoute,
+  PosterRoute: PosterRoute,
   AlbumAlbumIdRoute: AlbumAlbumIdRoute,
   ApiSearchRoute: ApiSearchRoute,
   ArtistArtistIdRoute: ArtistArtistIdRoute,
