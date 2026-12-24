@@ -1,9 +1,8 @@
-# GHOST Music roadmap
+# GHOST Music battle roadmap
 
-- [ ] YouTube search through official Data API v3 (server-side key, setup state when missing)
-- [ ] Playback through official YouTube IFrame Player (visible embed, error handling for blocked videos)
-- [ ] YouTube results in existing track UI (thumbnail, channel, duration, play)
-- [ ] Remove unofficial audio backend usage (Render resolver / scraping) from the app
-- [ ] Keep likes, playlists and history local only (drop cloud sync)
-- [ ] Fix remaining build errors (explore, history, playlists, search)
-- [ ] Tests for YouTube parsing helpers
+- [ ] Enable the live backend and create secure battle rooms, players, rounds, submissions and votes
+- [ ] Build the new game home, public matchmaking, private rooms and live lobby
+- [ ] Implement all four modes, artist picks, song submissions, previews, voting and round results
+- [ ] Add profiles, discovery, leaderboard and how-it-works pages
+- [ ] Preserve the existing listening library and player under a listening section
+- [ ] Test the core gameplay loop, mobile layout and production build
