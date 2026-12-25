@@ -61,6 +61,7 @@ interface PlayerContextValue {
   setVolume: (v: number) => void;
   toggleMute: () => void;
   addToQueue: (track: Track) => void;
+  addTracksToQueue: (tracks: Track[]) => void;
   playNext: (track: Track) => void;
   removeFromQueue: (i: number) => void;
   jumpTo: (i: number) => void;
@@ -434,6 +435,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [index, load],
   );
 
+  const addTracksToQueue = useCallback((tracks: Track[]) => {
+    if (tracks.length) setQueue((q) => {
+      const ids = new Set(q.map((track) => track.id));
+      return [...q, ...tracks.filter((track) => !ids.has(track.id) && !!ids.add(track.id))];
+    });
+  }, []);
+
   const playNext = useCallback(
     (track: Track) => {
       setQueue((q) => {
@@ -603,6 +611,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setVolume,
       toggleMute,
       addToQueue,
+      addTracksToQueue,
       playNext,
       removeFromQueue,
       jumpTo,
