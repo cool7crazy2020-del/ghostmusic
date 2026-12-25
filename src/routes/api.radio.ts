@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/radio")({
         if (!seedArtist) return Response.json({ error: "Couldn't identify that artist. Try a more specific artist or song." }, { status: 404 });
 
         const relatedData = await deezer<{ data?: DeezerArtist[] }>(`https://api.deezer.com/artist/${seedArtist.id}/related`);
-        const related = (relatedData?.data ?? []).filter((a) => a.id !== seedArtist.id).slice(0, 12);
+        const related = (relatedData?.data?.length ? relatedData.data : (artistData?.data ?? [])).filter((a) => a.id !== seedArtist.id).slice(0, 12);
         const artistNames = [seedArtist.name, ...related.map((a) => a.name)];
         const key = process.env.YOUTUBE_API_KEY;
         if (!key) return Response.json({ error: "YouTube API key is not configured." }, { status: 500 });
