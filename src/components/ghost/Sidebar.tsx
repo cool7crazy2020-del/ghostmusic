@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Disc3, Ghost, Heart, History, Home, Library, ListMusic, Plus, Search, Swords, Trophy, UserRound, WandSparkles } from "lucide-react";
+import { Disc3, Ghost, Heart, History, Home, Library, ListMusic, Plus, Radio, Search, Swords, Trophy, UserRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const GAME_NAV = [
 ] as const;
 
 const LISTEN_NAV = [
+  { to: "/explore", label: "Ghost Radio", icon: Radio },
   { to: "/listen", label: "Listening Room", icon: Disc3 },
   { to: "/search", label: "Music Search", icon: Search },
   { to: "/library", label: "Library", icon: Library },
