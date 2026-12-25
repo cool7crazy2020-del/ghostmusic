@@ -623,7 +623,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [
       queue, index, current, currentYouTubeId, status, unavailableReason, currentTime, duration, volume, muted,
       queueOpen, playTrack, playTracks, togglePlay, pause, next, previous, seek, setVolume, toggleMute,
-      addToQueue, playNext, removeFromQueue, jumpTo, clearUpNext, registerYouTube, handleYouTubeState,
+      addToQueue, addTracksToQueue, playNext, removeFromQueue, jumpTo, clearUpNext, registerYouTube, handleYouTubeState,
       handleYouTubeError,
     ],
   );
