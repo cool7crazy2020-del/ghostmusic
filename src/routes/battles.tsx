@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, AudioLines, Check, ChevronRight, CircleHelp, Copy, Crown, Headphones, LockKeyhole, Music2, Plus, Radio, Swords, Trophy, Users, X } from "lucide-react";
+import { ArrowRight, AudioLines, ChevronRight, CircleHelp, Copy, Crown, Headphones, LockKeyhole, Music2, Radio, Trophy, Users, X } from "lucide-react";
 
 type Mode = "song-battle" | "draft" | "hill" | "freestyle";
 type Room = { code: string; name: string; mode: Mode; topic: string; seats: number; createdAt: number };
@@ -31,7 +31,6 @@ function BattlesPage() {
   const [notice, setNotice] = useState("");
   const [created, setCreated] = useState<Room | null>(null);
   const [artistIndex, setArtistIndex] = useState(0);
-  const [showAll, setShowAll] = useState(false);
 
   const createRoom = () => {
     const room: Room = { code: makeCode(), name: roomName.trim() || "Private room", mode, topic: topic.trim(), seats, createdAt: Date.now() };
